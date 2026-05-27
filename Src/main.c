@@ -95,7 +95,7 @@ int main(void)
 	GPS_sendCmd(PMTK_SET_FAST_UPDATE);
 	__enable_irq();
 	state = WAIT_FOR_FIX;
-	while(GPS_sat_count < 5) {
+	while(GPS_sat_count < 4) {
 		blink_GPS_startup();
 	}
 	state = OPERATION;
@@ -119,5 +119,8 @@ void USART1_IRQHandler(void) {
 	if(USART1->ISR & USART_ISR_RXNE_RXFNE) {
 		uartReceivedByte = USART1->RDR;
 		GPS_parse(uartReceivedByte);
+	}
+	if(USART1->ISR & (USART_ISR_ORE | USART_ISR_NE | USART_ISR_FE)) {
+		USART1->ICR |= (USART_ICR_ORECF | USART_ICR_NECF | USART_ICR_FECF);
 	}
 }
