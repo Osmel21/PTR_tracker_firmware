@@ -36,6 +36,9 @@ void HW_trackerHwInit(void) {
 	GPIOA->MODER		= (GPIOA->MODER & ~(1<<2)) | (0<<2);
 	GPIOA->MODER		= (GPIOA->MODER & ~(1<<3)) | (0<<3); //Pin 1 as input (DIO1)
 
+	GPIOA->MODER		= (GPIOA->MODER & ~(1<<4)) | (0<<4);
+	GPIOA->MODER		= (GPIOA->MODER & ~(1<<5)) | (0<<5); //Pin 2 as input (BUSY)
+
 	GPIOA->MODER		= (GPIOA->MODER & ~(1<<8)) | (0<<8);
 	GPIOA->MODER		= (GPIOA->MODER & ~(1<<9)) | (0<<9); //Pin 4 as input (jumper)
 
@@ -174,6 +177,15 @@ uint8_t HW_readDIO1() {
 
 uint8_t HW_readJMP() {
 	if((GPIOA->IDR & 0x10) == 0x10) {
+		return 1;
+	}
+	else {
+		return 0;
+	}
+}
+
+uint8_t HW_readBUSY() {
+	if((GPIOA->IDR & (1<<2)) == (1<<2)) {
 		return 1;
 	}
 	else {
