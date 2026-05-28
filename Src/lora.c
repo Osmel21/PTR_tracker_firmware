@@ -169,12 +169,16 @@ int16_t RADIO_get_rssi() {
     sx126x_status_t status = SX126X_STATUS_ERROR;
     int16_t rssi_in_dbm = 0;
 
-    while (1) {
+    uint16_t timeout = 100;
+    while (timeout) {
         status = sx126x_get_rssi_inst(0, &rssi_in_dbm);
         if (status == SX126X_STATUS_OK) {
             return rssi_in_dbm;
         }
+        timeout--;
     }
+    // Si falla, devolver -120 (señal muy débil = canal libre)
+    return -120;
 }
 
 uint8_t RADIO_get_CAD() {
@@ -184,18 +188,30 @@ uint8_t RADIO_get_CAD() {
 	par.cad_exit_mode = SX126X_CAD_ONLY;
 	par.cad_symb_nb     = SX126X_CAD_04_SYMB;
 	par.cad_timeout     = 0;
+
+	// IMPORTANTE: poner en STANDBY y limpiar IRQ antes de cada CAD
+	RADIO_setStandby();
+	RADIO_clearIrqStatus();
+
 	sx126x_set_cad_params(0, &par);
 	sx126x_set_cad(0);
 	HW_DelayMs(5);
-	while(!(RADIO_readIrqStatus() & SX126X_IRQ_CAD_DONE));
-	if(RADIO_readIrqStatus() & SX126X_IRQ_CAD_DETECTED) {
-		//RADIO_clearIrqStatus();
-		//HW_DelayMs(5);
-		return 1;
+
+	// Esperar CAD_DONE con timeout (max 500ms)
+	uint16_t timeout = 500;
+	while(!(RADIO_readIrqStatus() & SX126X_IRQ_CAD_DONE) && timeout) {
+		HW_DelayMs(1);
+		timeout--;
 	}
-	//RADIO_clearIrqStatus();
-	//HW_DelayMs(5);
-	return 0;
+
+	uint8_t result = 0;
+	if(timeout > 0 && (RADIO_readIrqStatus() & SX126X_IRQ_CAD_DETECTED)) {
+		result = 1;
+	}
+
+	// Siempre limpiar IRQ al terminar
+	RADIO_clearIrqStatus();
+	return result;
 }
 
 int RADIO_getCRC() {
